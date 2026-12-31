@@ -393,6 +393,98 @@ def build_scene() -> None:
         add_box(f"Magnetics_{i}", (-0.075 + i * 0.038, -0.145, pcb_z + 0.0055), (0.026, 0.018, 0.0085), mats["dark_plastic"], phy, bevel=0.0003)
     animate_explode(phy, (0, -0.030, 0.020))
 
+    # ---- Realism pass: leads, SMD passives, underfill, BGA balls, retention hardware ----
+    mlcc = make_mat("MLCC_Tan", (0.52, 0.36, 0.20, 1.0), metallic=0.0, roughness=0.55)
+    resistor = make_mat("SMD_Resistor", (0.03, 0.03, 0.035, 1.0), metallic=0.0, roughness=0.5)
+    tin = make_mat("Solder_Tin", (0.72, 0.72, 0.70, 1.0), metallic=1.0, roughness=0.3)
+    epoxy = make_mat("Underfill_Epoxy", (0.05, 0.045, 0.04, 1.0), metallic=0.0, roughness=0.35)
+    lid_mat = make_mat("IHS_Nickel", (0.62, 0.63, 0.65, 1.0), metallic=1.0, roughness=0.25)
+    mark = make_mat("Ink_White", (0.92, 0.92, 0.9, 1.0), metallic=0.0, roughness=0.6)
+    spring = make_mat("Spring_Steel", (0.55, 0.56, 0.58, 1.0), metallic=1.0, roughness=0.3)
+
+    def leads(prefix, cx, cy, sx, sy, n_x, n_y, par, z=0.0006):
+        """Gull-wing leads along all four sides of a package."""
+        for i in range(n_x):
+            x = cx - sx / 2 + (i + 0.5) * sx / n_x
+            for sgn in (-1, 1):
+                add_box(f"{prefix}_LX{i}_{sgn}", (x, cy + sgn * (sy / 2 + 0.0008), pcb_z + z + 0.0010), (0.0003, 0.0018, 0.0003), tin, par)
+        for j in range(n_y):
+            y = cy - sy / 2 + (j + 0.5) * sy / n_y
+            for sgn in (-1, 1):
+                add_box(f"{prefix}_LY{j}_{sgn}", (cx + sgn * (sx / 2 + 0.0008), y, pcb_z + z + 0.0010), (0.0018, 0.0003, 0.0003), tin, par)
+
+    def pin1(name, x, y, z, par):
+        add_cyl(name, (x, y, z), 0.0007, 0.0002, mark, par, segs=8)
+
+    # Leads for DDR4 / PHY / TPM / SPI / eMMC packages
+    for i in range(4):
+        dx = -0.105 + i * 0.018
+        leads(f"DDR4_{i}", dx, 0.068, 0.014, 0.022, 0, 8, ddr)
+        pin1(f"DDR4_P1_{i}", dx - 0.005, 0.068 - 0.009, pcb_z + 0.0032, ddr)
+        px = -0.075 + i * 0.038
+        leads(f"PHY_{i}", px, -0.115, 0.018, 0.018, 8, 8, phy)
+        pin1(f"PHY_P1_{i}", px - 0.006, -0.115 - 0.006, pcb_z + 0.0032, phy)
+        # magnetics through-hole pin rows
+        for p in range(8):
+            for sgn in (-1, 1):
+                add_box(f"Mag_Pin_{i}_{p}_{sgn}", (px - 0.0105 + p * 0.003, -0.145 + sgn * 0.0095, pcb_z + 0.0008), (0.0006, 0.0006, 0.0016), mats["gold"], phy)
+    leads("TPM", -0.155, -0.065, 0.008, 0.008, 4, 4, sec)
+    pin1("TPM_P1", -0.157, -0.067, pcb_z + 0.0031, sec)
+    leads("SPI", -0.128, -0.015, 0.008, 0.006, 4, 0, mb)
+    leads("EMMC", -0.128, 0.005, 0.012, 0.014, 0, 0, mb)
+
+    # DDR4 BGA-style fill: epoxy underfill fillets + BGA ball rows under SoC substrates
+    for nm, cx, cy, s, par in (("SP5", -0.045, 0.015, 0.046, sp5), ("CP10", 0.055, 0.020, 0.036, cp10)):
+        add_box(f"{nm}_Underfill", (cx, cy, pcb_z + 0.0012), (s + 0.0030, s + 0.0030, 0.0008), epoxy, par, bevel=0.0002)
+        n = int(s / 0.0035)
+        for k in range(n):
+            t = -s / 2 + (k + 0.5) * s / n
+            for sgn in (-1, 1):
+                add_cyl(f"{nm}_BGA_X{k}_{sgn}", (cx + t, cy + sgn * (s / 2 - 0.0004), pcb_z + 0.0013), 0.0007, 0.0010, tin, par, segs=6)
+                add_cyl(f"{nm}_BGA_Y{k}_{sgn}", (cx + sgn * (s / 2 - 0.0004), cy + t, pcb_z + 0.0013), 0.0007, 0.0010, tin, par, segs=6)
+        # nickel IHS frame (lid rim) around die
+        add_box(f"{nm}_Lid_Rim", (cx, cy, pcb_z + 0.0030), (s * 0.84, s * 0.84, 0.0004), lid_mat, par, bevel=0.0001)
+        pin1(f"{nm}_P1", cx - s / 2 + 0.003, cy - s / 2 + 0.003, pcb_z + 0.0030, par)
+
+    # SMD passive arrays (MLCC tan + resistors) around both SoCs and DDR4
+    k = 0
+    for (cx, cy, rx, ry) in ((-0.045, 0.015, 0.032, 0.032), (0.055, 0.020, 0.026, 0.026)):
+        for i in range(11):
+            t = -rx + i * (2 * rx / 10)
+            for sgn in (-1, 1):
+                m = mlcc if (i + k) % 3 else resistor
+                add_box(f"SMD_{k}_a{i}_{sgn}", (cx + t, cy + sgn * (ry + 0.0015), pcb_z + 0.0013), (0.0022, 0.0012, 0.0008), m, mb)
+                add_box(f"SMD_{k}_b{i}_{sgn}", (cx + sgn * (rx + 0.0015), cy + t, pcb_z + 0.0013), (0.0012, 0.0022, 0.0008), m, mb)
+        k += 1
+    for i in range(4):
+        for j in range(6):
+            m = mlcc if (i + j) % 2 else resistor
+            add_box(f"SMD_DDR_{i}_{j}", (-0.105 + i * 0.018, 0.0525 - j * 0.0015 + 0.0050, pcb_z + 0.0013), (0.0012, 0.0010, 0.0007), m, mb)
+
+    # Electrolytic cap details: polarity stripe + scored vent on VRM caps
+    for vx, vy, count in ((-0.092, -0.010, 4), (0.008, -0.006, 3)):
+        for i in range(count):
+            cy = vy + i * 0.014
+            add_box(f"VRM_CapScore_A_{int(vx*1000)}_{i}", (vx + 0.012, cy, pcb_z + 0.0085), (0.0050, 0.0004, 0.0002), mats["alu_black"], mb)
+            add_box(f"VRM_CapScore_B_{int(vx*1000)}_{i}", (vx + 0.012, cy, pcb_z + 0.0085), (0.0004, 0.0050, 0.0002), mats["alu_black"], mb)
+            add_box(f"VRM_CapStripe_{int(vx*1000)}_{i}", (vx + 0.012 + 0.0030, cy, pcb_z + 0.0048), (0.0004, 0.0022, 0.0066), mats["alu_black"], mb)
+            add_box(f"VRM_Inductor_Pad_{int(vx*1000)}_{i}", (vx, cy, pcb_z + 0.0011), (0.012, 0.012, 0.0004), tin, mb)
+
+    # Test points, ferrite beads and fiducials
+    for i in range(14):
+        add_cyl(f"TestPoint_{i}", (-0.17 + i * 0.0055, -0.095, pcb_z + 0.0012), 0.0008, 0.0006, tin, mb, segs=8)
+        add_box(f"Ferrite_{i}", (-0.17 + i * 0.0055, -0.102, pcb_z + 0.0012), (0.0016, 0.0008, 0.0008), resistor, mb)
+    for fx, fy in ((-0.190, -0.165), (0.190, 0.100), (0.190, -0.165)):
+        add_cyl(f"Fiducial_{int(fx*1000)}_{int(fy*1000)}", (fx, fy, pcb_z + 0.0011), 0.0010, 0.0002, tin, mb, segs=10)
+
+    # Heatsink retention: 4 spring-loaded push screws + thermal interface pad
+    for nm, cx, cy, sx, sy, par in (("SP5", -0.045, 0.015, 0.068, 0.064, hs_sp5), ("CP10", 0.055, 0.020, 0.050, 0.048, hs_cp10)):
+        add_box(f"{nm}_ThermalPad", (cx, cy, pcb_z + 0.0044), (sx * 0.5, sy * 0.5, 0.0008), make_mat(f"TIM_{nm}", (0.45, 0.47, 0.5, 1.0), metallic=0.0, roughness=0.8), par)
+        for sx_, sy_ in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            px, py = cx + sx_ * (sx / 2 + 0.003), cy + sy_ * (sy / 2 + 0.003)
+            add_cyl(f"{nm}_Spring_{sx_}_{sy_}", (px, py, pcb_z + 0.0040), 0.0028, 0.0050, spring, par, segs=10)
+            add_cyl(f"{nm}_RetScrew_{sx_}_{sy_}", (px, py, pcb_z + 0.0075), 0.0030, 0.0012, mats["steel_brushed"], par, segs=12)
+
     # 15. Port_Block_RJ45 (HA/MGMT + 1-8 1GE + 9-16 5GE; odd ports top row, even bottom row)
     rj45_blk = make_empty("Port_Block_RJ45", (0, 0, 0), parent=mb)
     build_rj45_port("HA", 88.0, 29.0, rj45_blk, mats, mats["led_green"], mats["led_green"])
