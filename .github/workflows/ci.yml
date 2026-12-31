@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax check ES modules
+        run: for f in src/*.js tests/*.js; do node --check "$f"; done
+      - name: Run unit tests
+        run: node --test tests/*.test.js
+      - name: Secrets scan
+        run: |
+          if git grep -nIE "x-render-token|BLENDER_WORKER_TOKEN=|trycloudflare|cfargotunnel|eyJh[A-Za-z0-9_-]{20,}" -- . ':!.github/workflows/ci.yml'; then
+            echo "Potential secret leaked!"
+            exit 1
+          fi

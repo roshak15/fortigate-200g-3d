@@ -1,0 +1,90 @@
+{
+  "project": "fortigate-200g-3d",
+  "model": "FortiGate 200G (FG-200G)",
+  "variant_note": "FG-201G is identical except a 480 GB SSD; shown as an optional part toggle.",
+  "units": "millimetres; Blender scene in metres (1 mm = 0.001 m)",
+  "axes": "X = width (left->right seen from front), Y = depth (front face at Y=-190, rear at Y=+190), Z = up (bottom of chassis at Z=0)",
+  "tolerance_mm": 1.0,
+  "sources": {
+    "datasheet": "https://www.fortinet.com/resources/data-sheets/fortigate-200g-series",
+    "quickstart": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/ff9309bd-92ed-11ef-a705-1222899fa4e9/FG-200G-Series-QSG.pdf",
+    "fast_path": "https://docs.fortinet.com/document/fortigate/8.0.3/hardware-acceleration/793766/fortigate-200g-and-201g-fast-path-architecture"
+  },
+  "chassis": {
+    "height": 44.45,
+    "width": 432.0,
+    "depth": 380.0,
+    "weight_kg": 6.4,
+    "form_factor": "1 RU rack mount (EIA)",
+    "rack_ear_total_width": 482.6,
+    "color_body": "#E6E7E8",
+    "color_front_panel": "#D9DADC",
+    "sheet_thickness": 1.0,
+    "feet": { "count": 4, "diameter": 20.0, "height": 3.0, "note": "rubber feet from package, below Z=0 only when desktop mode; GLB keeps feet as separate part placed under base so model bottom = Z=0 including feet" }
+  },
+  "power": {
+    "psu_count": 2,
+    "type": "built-in, non hot-swappable AC, 1+1 redundant, 80 PLUS compliant",
+    "input": "100-240V AC, 50/60Hz, 2.5-1.1A (label) / 2A @100VAC max",
+    "consumption_w": { "avg": 145, "max": 175 },
+    "inlet": "IEC C14",
+    "rear_layout": "PS2 inlet at left (seen from rear), PS1 inlet at right, ground screw next to each inlet"
+  },
+  "cooling": { "airflow": "Side and Front to Back", "noise_dba": 48, "rear_vents": 2, "fans_assumed": 3, "fans_source": "derived" },
+  "front_panel_layout_mm_from_left": [
+    { "id": "brand",        "x0": 4,   "x1": 60,  "items": ["3-bar Fortinet mark", "FORTINET wordmark", "FortiGate 200G"] },
+    { "id": "fw_switch",    "x0": 6,   "x1": 14,  "z": 12, "items": ["Signed Firmware switch (High default / Low)"] },
+    { "id": "ble_reset",    "x0": 18,  "x1": 26,  "z": 12, "items": ["BLE/RESET pin button + blue LED"] },
+    { "id": "status_leds",  "x0": 40,  "x1": 56,  "items": ["STATUS", "ALARM", "HA", "POWER"] },
+    { "id": "console_usb",  "x0": 59,  "x1": 75,  "items": ["CONSOLE RJ45 (top)", "USB 3.0 Type-A blue (bottom)"] },
+    { "id": "ha_mgmt",      "x0": 80,  "x1": 97,  "items": ["HA RJ45 (top)", "MGMT RJ45 (bottom)"] },
+    { "id": "vent_a",       "x0": 103, "x1": 124, "items": ["3 columns of slot vents"] },
+    { "id": "ge_1_8",       "x0": 131, "x1": 194, "items": ["RJ45 2x4, odd ports top: 1,3,5,7 / 2,4,6,8, 1GE"] },
+    { "id": "ge5_9_16",     "x0": 198, "x1": 261, "items": ["RJ45 2x4, odd top: 9,11,13,15 / 10,12,14,16, 5GE", "label 5G above"] },
+    { "id": "vent_b",       "x0": 266, "x1": 278, "items": ["2 columns of slot vents"] },
+    { "id": "sfpp_x1_x8",   "x0": 284, "x1": 343, "items": ["SFP+ cages 2x4: X1,X3,X5,X7 top / X2,X4,X6,X8 bottom, FortiLink icon on X1/X2"] },
+    { "id": "sfp_17_20",    "x0": 349, "x1": 380, "items": ["SFP cages 2x2: 17,19 top / 18,20 bottom"] }
+  ],
+  "port_geometry_mm": {
+    "rj45_jack": { "w": 15.9, "h": 13.4, "opening_w": 11.7, "opening_h": 8.4, "pins": 8, "pin_color": "#C9A23A", "leds": "2 per jack (LINK/ACT left, SPEED right)" },
+    "sfp_cage": { "w": 14.0, "h": 9.8, "opening_w": 13.4, "opening_h": 8.6, "spring_tabs": true, "material": "tin-plated steel" },
+    "usb_a": { "w": 12.5, "h": 5.1, "tongue_color": "#1E5BD8" }
+  },
+  "leds_front": {
+    "STATUS": "green", "ALARM": "off (red/amber)", "HA": "off/green", "POWER": "green",
+    "rj45_link": "green", "rj45_speed_1g": "green", "rj45_speed_100m": "amber", "sfp": "green"
+  },
+  "asics": {
+    "SoC": "SP5 (SOC5) integrating CPU + NP7Lite network processor",
+    "CP": "CP10 content processor (separate SOC5)",
+    "TPM": "Trusted Platform Module",
+    "BLE": "Bluetooth Low Energy module"
+  },
+  "parts": [
+    { "node": "Chassis_Base",        "label": "Spodní vana šasi",             "source": "datasheet",  "explode": [0, 0, 0] },
+    { "node": "Top_Cover",           "label": "Horní kryt",                   "source": "datasheet",  "explode": [0, 0, 150] },
+    { "node": "Front_Bezel",         "label": "Přední panel",                 "source": "quickstart", "explode": [0, -120, 0] },
+    { "node": "Rear_Panel",          "label": "Zadní panel",                  "source": "quickstart", "explode": [0, 110, 0] },
+    { "node": "Rack_Ear_L",          "label": "Rack ucho L",                  "source": "quickstart", "explode": [-90, -40, 0] },
+    { "node": "Rack_Ear_R",          "label": "Rack ucho R",                  "source": "quickstart", "explode": [90, -40, 0] },
+    { "node": "Mainboard",           "label": "Hlavní deska (PCB)",           "source": "derived",    "explode": [0, 0, 55] },
+    { "node": "SoC_SP5_NP7Lite",     "label": "SP5 SoC + NP7Lite",            "source": "fast_path",  "explode": [0, 0, 75], "parent": "Mainboard" },
+    { "node": "Heatsink_SP5",        "label": "Chladič SP5",                  "source": "derived",    "explode": [0, 0, 115], "parent": "Mainboard" },
+    { "node": "CP10_Processor",      "label": "CP10 Content Processor",       "source": "fast_path",  "explode": [0, 0, 75], "parent": "Mainboard" },
+    { "node": "Heatsink_CP10",       "label": "Chladič CP10",                 "source": "derived",    "explode": [0, 0, 115], "parent": "Mainboard" },
+    { "node": "DDR4_Memory",         "label": "Paměť DDR4",                   "source": "derived",    "explode": [0, 0, 70], "parent": "Mainboard" },
+    { "node": "TPM_BLE_Security",    "label": "TPM, BLE a FW switch",         "source": "datasheet",  "explode": [0, -20, 70], "parent": "Mainboard" },
+    { "node": "PHY_Magnetics",       "label": "PHY + magnetika",              "source": "derived",    "explode": [0, -30, 65], "parent": "Mainboard" },
+    { "node": "Port_Block_RJ45",     "label": "RJ45 porty (HA/MGMT, 1–16)",   "source": "quickstart", "explode": [0, -70, 40], "parent": "Mainboard" },
+    { "node": "Port_Block_SFP",      "label": "SFP+/SFP klece (X1–X8, 17–20)", "source": "quickstart", "explode": [0, -70, 40], "parent": "Mainboard" },
+    { "node": "Console_USB",         "label": "CONSOLE + USB 3.0",            "source": "quickstart", "explode": [0, -70, 40], "parent": "Mainboard" },
+    { "node": "PSU_1",               "label": "Zdroj PS1",                    "source": "datasheet",  "explode": [110, 60, 25] },
+    { "node": "PSU_2",               "label": "Zdroj PS2",                    "source": "datasheet",  "explode": [-110, 60, 25] },
+    { "node": "Fan_Array",           "label": "Ventilátory",                  "source": "derived",    "explode": [0, 70, 45] },
+    { "node": "SSD_480GB",           "label": "SSD 480 GB (jen 201G)",        "source": "datasheet",  "explode": [0, 30, 90], "optional": true }
+  ],
+  "glb_budget": { "max_mb": 5.0, "max_tris": 300000, "texture_max_px": 2048, "required_extensions": ["KHR_texture_basisu", "EXT_meshopt_compression"], "forbidden_extensions": ["KHR_materials_transmission"] },
+  "animation": { "assembled_frame": 1, "exploded_frame": 40, "fps": 24 },
+  "renders": { "width": 1920, "height": 1080, "view_transform": "AgX", "look": "AgX - Punchy", "denoiser": "OPENIMAGEDENOISE", "prefilter": "ACCURATE", "webp": { "quality": 90, "method": 6 } },
+  "turntable": { "frames": 72, "fps": 24, "width": 1280, "height": 720, "crf": 18, "chunks": 2 }
+}

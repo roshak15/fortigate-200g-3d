@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FortiGate 200G — Interaktivní 3D model</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1016'/%3E%3Crect x='5' y='8' width='22' height='16' rx='2' fill='none' stroke='%23da291c' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene-canvas" aria-label="Interaktivní 3D model firewallu FortiGate 200G"></canvas>
+    <div id="hotspots-layer" aria-label="Popisky dílů ve 3D"></div>
+
+    <div id="loading-overlay">
+      <div class="loader-card">
+        <div class="spinner"></div>
+        <div class="loader-title">Načítám 3D model…</div>
+        <div class="loader-sub">FortiGate 200G (FG-200G • 1RU NGFW)</div>
+        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+        <div id="progress-text" class="progress-text">0 %</div>
+      </div>
+    </div>
+
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-text">
+          <h1>FortiGate 200G</h1>
+          <span class="subtitle">FG-200G / 201G • SP5 NP7Lite &amp; CP10 • 1RU Teardown</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="quality-group" role="group" aria-label="Kvalita vykreslování">
+          <button class="btn-chip active" data-quality="crisp" type="button">Crisp 2×</button>
+          <button class="btn-chip" data-quality="balanced" type="button">Balanced</button>
+          <button class="btn-chip" data-quality="low" type="button">Low</button>
+        </div>
+        <button id="btn-variant" class="btn-chip" type="button" title="Přepnout variantu 200G / 201G (480 GB SSD)">FG-200G</button>
+        <button id="btn-gallery" class="btn-chip" type="button" title="Cycles rendery a 360° video">Galerie &amp; 360°</button>
+        <button id="btn-sidebar-toggle" class="btn-icon" type="button" aria-label="Panel dílů" title="Panel dílů">
+          <span id="sidebar-toggle-icon">☰</span>
+        </button>
+      </div>
+    </header>
+
+    <aside id="sidebar" class="sidebar glass">
+      <div class="sidebar-mobile-header">
+        <span class="sidebar-mobile-title">Detail &amp; díly (21)</span>
+        <button id="btn-sidebar-close" class="btn-icon" type="button" aria-label="Zavřít panel dílů">✕</button>
+      </div>
+
+      <section class="detail-card" id="detail-card">
+        <div class="detail-badge-row">
+          <span id="detail-index" class="detail-badge">1</span>
+          <span id="detail-category" class="detail-category">Vyber díl ve 3D nebo seznamu</span>
+          <span id="detail-source" class="source-pill">Dle datasheetu</span>
+        </div>
+        <h2 id="detail-title">FortiGate 200G</h2>
+        <p id="detail-desc" class="detail-desc">
+          Interaktivní 1U NGFW model postavený dle oficiálního datasheetu a QSG manuálu. Táhni posuvníkem dole pro rozložení šasi, desky, ASIC čipů a zdrojů.
+        </p>
+        <ul id="detail-specs" class="detail-specs"></ul>
+        <div id="detail-actions" class="detail-actions hidden">
+          <button id="btn-focus-part" class="btn-small" type="button">Zaměřit kamerou</button>
+          <button id="btn-toggle-part" class="btn-small btn-secondary" type="button">Skrýt díl</button>
+        </div>
+      </section>
+
+      <section class="parts-section">
+        <div class="section-header">
+          <span>Díly modelu (21)</span>
+          <button id="btn-show-all" class="btn-link" type="button">Zobrazit vše</button>
+        </div>
+        <div id="parts-list" class="parts-list" role="list"></div>
+      </section>
+
+      <section class="quick-specs">
+        <div class="spec-grid">
+          <div class="spec-item"><span class="spec-label">ASIC</span><span class="spec-value">SP5 (NP7Lite) + CP10</span></div>
+          <div class="spec-item"><span class="spec-label">Výkon</span><span class="spec-value">9G IPS • 7G NGFW</span></div>
+          <div class="spec-item"><span class="spec-label">Porty</span><span class="spec-value">8×5G • 10×1G • 8×SFP+</span></div>
+          <div class="spec-item"><span class="spec-label">Napájení</span><span class="spec-value">2× AC 1+1 • 145/175 W</span></div>
+        </div>
+      </section>
+    </aside>
+
+    <div class="dock glass">
+      <div class="dock-row explode-row">
+        <button id="btn-assembled" class="btn-preset" type="button">Složený</button>
+        <div class="slider-wrap">
+          <label for="explode-slider" class="sr-only">Míra rozložení modelu</label>
+          <input id="explode-slider" type="range" min="0" max="100" step="0.5" value="0" />
+          <span id="explode-value" class="explode-value">0 %</span>
+        </div>
+        <button id="btn-exploded" class="btn-preset" type="button">Rozložený</button>
+      </div>
+      <div class="dock-row controls-row">
+        <div class="cam-pills" role="group" aria-label="Pohledy kamery">
+          <button class="btn-pill active" data-cam="iso" type="button">Izometrie</button>
+          <button class="btn-pill" data-cam="front" type="button">Přední I/O</button>
+          <button class="btn-pill" data-cam="pcb" type="button">Deska &amp; ASIC</button>
+          <button class="btn-pill" data-cam="rear" type="button">Zadní PSU</button>
+          <button class="btn-pill" data-cam="top" type="button">Shora</button>
+        </div>
+        <div class="tool-pills">
+          <button id="btn-labels" class="btn-pill active" type="button">Popisky</button>
+          <button id="btn-autorotate" class="btn-pill" type="button">Auto-rotace</button>
+          <button id="btn-reset" class="btn-pill" type="button">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gallery-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+      <div id="gallery-backdrop" class="modal-backdrop"></div>
+      <div class="modal-card glass">
+        <div class="modal-header">
+          <h2 id="gallery-title">Cycles rendery &amp; 360° video</h2>
+          <button id="btn-gallery-close" class="btn-icon" type="button" aria-label="Zavřít galerii">✕</button>
+        </div>
+        <div class="modal-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="assembled" type="button">Složený</button>
+          <button class="tab-btn" data-tab="exploded" type="button">Rozložený</button>
+          <button class="tab-btn" data-tab="ports" type="button">Detail portů</button>
+          <button class="tab-btn" data-tab="rear" type="button">Zadní panel</button>
+          <button class="tab-btn" data-tab="turntable" type="button">360° Video</button>
+        </div>
+        <div class="modal-body">
+          <div class="tab-panel active" data-panel="assembled"><img src="./assets/renders/final_assembled.webp" alt="FortiGate 200G složený Cycles render" loading="lazy" /></div>
+          <div class="tab-panel" data-panel="exploded"><img src="./assets/renders/final_exploded.webp" alt="FortiGate 200G rozložený Cycles render" loading="lazy" /></div>
+          <div class="tab-panel" data-panel="ports"><img src="./assets/renders/final_ports.webp" alt="Detail portů FortiGate 200G" loading="lazy" /></div>
+          <div class="tab-panel" data-panel="rear"><img src="./assets/renders/final_rear.webp" alt="Zadní panel a zdroje PS1/PS2" loading="lazy" /></div>
+          <div class="tab-panel" data-panel="turntable"><video src="./assets/turntable.mp4" controls loop playsinline muted preload="metadata"></video></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
