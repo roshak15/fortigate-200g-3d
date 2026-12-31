@@ -309,10 +309,49 @@ def build_scene() -> None:
     add_box("Rack_Ear_R_Side", (W / 2 + 0.0015, -D / 2 + 0.022, Z0 + H / 2), (0.003, 0.040, H - 0.004), mats["steel_brushed"], ear_r, bevel=0.0003)
     animate_explode(ear_r, (0.090, -0.040, 0))
 
-    # 7. Mainboard (parent for all board-mounted chips and port blocks)
+    # 7. Mainboard (parent for all board-mounted chips, VRM, headers, and port blocks)
     mb = make_empty("Mainboard", (0, 0, 0))
     pcb_z = Z0 + 0.0065
-    add_box("Mainboard_PCB", (0, -0.030, pcb_z), (0.395, 0.285, 0.0020), mats["pcb"], mb, uv_top=True)
+    add_box("Mainboard_PCB", (0, -0.030, pcb_z), (0.395, 0.285, 0.0020), mats["pcb"], mb, bevel=0.0003, uv_top=True)
+
+    # White polymer header material for PSU & Fan connectors
+    white_hdr = make_mat("Header_White", (0.90, 0.90, 0.88, 1.0), metallic=0.0, roughness=0.45)
+    cap_blue = make_mat("Cap_Blue_Top", (0.12, 0.36, 0.78, 1.0), metallic=0.1, roughness=0.35)
+    choke_mat = make_mat("Ferrite_Choke", (0.16, 0.17, 0.19, 1.0), metallic=0.15, roughness=0.65)
+
+    # VRM phases around SP5 (-0.095, 0.015) and CP10 (0.010, 0.020)
+    for vx, vy, count in ((-0.092, -0.010, 4), (0.008, -0.006, 3)):
+        for i in range(count):
+            cy = vy + i * 0.014
+            add_box(f"VRM_Choke_{int(vx*1000)}_{i}", (vx, cy, pcb_z + 0.0032), (0.010, 0.010, 0.0045), choke_mat, mb, bevel=0.0004)
+            add_box(f"VRM_MOSFET_{int(vx*1000)}_{i}", (vx - 0.012, cy, pcb_z + 0.0016), (0.005, 0.006, 0.0012), mats["ic_dark"], mb)
+            add_cyl(f"VRM_Cap_{int(vx*1000)}_{i}", (vx + 0.012, cy, pcb_z + 0.0045), 0.0032, 0.0070, mats["alu_silver"], mb, segs=16)
+            add_cyl(f"VRM_CapTop_{int(vx*1000)}_{i}", (vx + 0.012, cy, pcb_z + 0.0081), 0.0030, 0.0006, cap_blue, mb, segs=16)
+
+    # Dual 12V PSU input headers + bulk capacitors at rear of Mainboard
+    for pname, hx in (("J_PS2", -0.145), ("J_PS1", 0.135)):
+        add_box(f"{pname}_Header", (hx, 0.062, pcb_z + 0.0065), (0.024, 0.012, 0.011), white_hdr, mb, bevel=0.0003)
+        for p in range(4):
+            add_box(f"{pname}_Pin_{p}", (hx - 0.0075 + p * 0.005, 0.062, pcb_z + 0.008), (0.0012, 0.0012, 0.009), mats["gold"], mb)
+        add_cyl(f"{pname}_BulkCap", (hx + (0.022 if hx < 0 else -0.022), 0.062, pcb_z + 0.0065), 0.0050, 0.011, mats["alu_black"], mb, segs=18)
+
+    # 3x 4-pin PWM Fan headers along rear edge
+    for i, fx in enumerate((-0.055, 0.0, 0.055)):
+        add_box(f"J_FAN_{i}", (fx, 0.095, pcb_z + 0.0045), (0.012, 0.006, 0.007), white_hdr, mb, bevel=0.0002)
+
+    # Crystal oscillators, SPI NOR Flash, BootROM, and decoupling cap banks
+    for cx, cy in ((-0.012, -0.015), (0.088, 0.020)):
+        add_box(f"XTAL_{int(cx*1000)}", (cx, cy, pcb_z + 0.0018), (0.005, 0.0032, 0.0016), mats["steel_tin"], mb)
+    add_box("SPI_Flash_U4", (-0.128, -0.015, pcb_z + 0.0018), (0.008, 0.006, 0.0016), mats["ic_dark"], mb)
+    add_box("eMMC_Boot_U5", (-0.128, 0.005, pcb_z + 0.0018), (0.012, 0.014, 0.0016), mats["ic_dark"], mb)
+    add_box("DC_Buck_L1", (-0.155, 0.035, pcb_z + 0.0035), (0.012, 0.012, 0.005), choke_mat, mb, bevel=0.0004)
+    add_box("Front_LED_Lightpipe", (-0.175, -0.155, pcb_z + 0.006), (0.012, 0.018, 0.010), white_hdr, mb, bevel=0.0003)
+
+    # 8x ENIG gold pads + Phillips mounting screws
+    for mx, my in ((-0.185, -0.155), (0.0, -0.155), (0.185, -0.155), (-0.185, -0.030), (0.185, -0.030), (-0.185, 0.098), (0.0, 0.098), (0.185, 0.098)):
+        add_cyl(f"PCB_Pad_{int(mx*1000)}_{int(my*1000)}", (mx, my, pcb_z + 0.0011), 0.0038, 0.0004, mats["gold"], mb, segs=16)
+        add_cyl(f"PCB_Screw_{int(mx*1000)}_{int(my*1000)}", (mx, my, pcb_z + 0.0020), 0.0024, 0.0016, mats["steel_brushed"], mb, segs=14)
+
     animate_explode(mb, (0, 0, 0.055))
 
     # 8 & 9. SoC_SP5_NP7Lite + Heatsink_SP5 (relative to Mainboard)

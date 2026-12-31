@@ -143,20 +143,84 @@ def psu_labels() -> Image.Image:
 
 
 def pcb() -> Image.Image:
-    import random
-    random.seed(200)
-    im = Image.new("RGB", (2048, 1820), (12, 70, 44))
+    W_P, H_P = 2048, 1536
+    # Deep matte emerald-green FR-4 solder mask
+    im = Image.new("RGB", (W_P, H_P), (14, 62, 38))
     d = ImageDraw.Draw(im)
-    for _ in range(900):  # traces
-        x, y = random.randrange(2048), random.randrange(1820)
-        for _ in range(random.randint(2, 5)):
-            nx, ny = x + random.choice((-1, 0, 1)) * random.randint(30, 200), y + random.choice((-1, 0, 1)) * random.randint(30, 200)
-            d.line([x, y, nx, ny], fill=(22, 105, 66), width=random.choice((3, 4, 6)))
-            x, y = nx, ny
-    for _ in range(300):  # vias
-        x, y = random.randrange(2048), random.randrange(1820)
-        d.ellipse([x, y, x + 9, y + 9], fill=(205, 170, 70))
-    d.text((60, 1740), "FG-200G MAIN BOARD  REV A", font=font(54), fill=(235, 235, 220))
+
+    # Coordinate helper: board spans X [-197.5..+197.5] mm, Y [-172.5..+112.5] mm (395 x 285 mm)
+    # In top-down UV: u = (x_mm + 197.5) / 395, v = 1 - (y_mm + 172.5) / 285 (top of image = rear Y=+112.5)
+    def px(x_mm: float, y_mm: float) -> tuple[int, int]:
+        u = (x_mm + 197.5) / 395.0
+        v = 1.0 - (y_mm + 172.5) / 285.0
+        return round(u * W_P), round(v * H_P)
+
+    def rect_mm(x_mm: float, y_mm: float, w_mm: float, h_mm: float, **kw) -> None:
+        x0, y0 = px(x_mm - w_mm / 2, y_mm + h_mm / 2)
+        x1, y1 = px(x_mm + w_mm / 2, y_mm - h_mm / 2)
+        d.rectangle([x0, y0, x1, y1], **kw)
+
+    # Subtle copper ground pour zones
+    for gx, gy, gw, gh in ((-110, 10, 140, 180), (45, 10, 170, 180), (0, -95, 360, 75)):
+        rect_mm(gx, gy, gw, gh, fill=(18, 76, 46))
+
+    # Differential trace buses: Ports (-130..-100) -> PHY (-85) -> SP5 (-45, 45) & CP10 (55, 50)
+    trace_col = (28, 118, 70)
+    for k in range(16):
+        x_p = -95 + k * 11.5
+        p0 = px(x_p, -140)
+        p1 = px(x_p, -105)
+        p2 = px(-45 + (k - 7.5) * 2.4, -30)
+        p3 = px(-45 + (k - 7.5) * 2.4, 20)
+        d.line([p0, p1, p2, p3], fill=trace_col, width=3)
+
+    # High-speed SerDes bus: SFP+ (70..160) -> SP5 (-45, 45)
+    for k in range(12):
+        x_s = 70 + k * 8.5
+        d.line([px(x_s, -135), px(x_s, -60), px(-15, 25 + k * 1.6), px(-35, 35)], fill=trace_col, width=3)
+
+    # Inter-ASIC bus: SP5 (-45, 45) <-> CP10 (55, 50)
+    for k in range(10):
+        y_b = 36 + k * 2.2
+        d.line([px(-20, y_b), px(35, y_b)], fill=(36, 138, 82), width=3)
+
+    # DDR4 buses: SP5 (-45, 45) -> DDR4 (-105..-51, 98)
+    for k in range(14):
+        x_d = -110 + k * 4.5
+        d.line([px(x_d, 65), px(x_d, 98)], fill=trace_col, width=2)
+
+    # Power rails from rear PSU headers (135, 95) & (-145, 95) -> VRM (-95, 45) & (10, 45)
+    for py in (82, 88, 94):
+        d.line([px(-145, py), px(-95, py), px(-95, 50)], fill=(25, 105, 62), width=6)
+        d.line([px(135, py), px(95, py), px(95, 50)], fill=(25, 105, 62), width=6)
+
+    # Stitching vias along buses
+    for vx in range(-175, 180, 14):
+        for vy in range(-135, 100, 18):
+            cx, cy = px(vx, vy)
+            d.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=(195, 165, 72))
+
+    # Gold-plated mounting holes (ENIG pads)
+    for mx, my in ((-185, -155), (0, -155), (185, -155), (-185, 0), (185, 0), (-185, 98), (0, 98), (185, 98)):
+        cx, cy = px(mx, my)
+        d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], fill=(215, 178, 72), outline=(140, 110, 35), width=2)
+        d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=(12, 14, 16))
+
+    # Silkscreen outlines & labels
+    silk = (232, 236, 228)
+    for gx, gy, gw, gh, lab in (
+        (-45, 45, 50, 50, "U1 SP5 / NP7Lite"),
+        (55, 50, 40, 40, "U2 CP10"),
+        (-155, -35, 14, 14, "U12 TPM"),
+        (135, 92, 26, 16, "J_PS1 12V"),
+        (-145, 92, 26, 16, "J_PS2 12V"),
+    ):
+        rect_mm(gx, gy, gw, gh, outline=silk, width=2)
+        lx, ly = px(gx - gw / 2, gy + gh / 2 + 5)
+        d.text((lx, ly), lab, font=font(18, True), fill=silk)
+
+    rx, ry = px(-182, -162)
+    d.text((rx, ry), "FORTINET FG-200G MAINBOARD  P/N 620-200G-01  REV A", font=font(24, True), fill=silk)
     return im
 
 
